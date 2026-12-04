@@ -95,13 +95,13 @@ CREATE TABLE log_nota (
     FOREIGN KEY (id_matricula) REFERENCES matricula(id_matricula)
 );
 
--- Indices
+-- indices
 CREATE INDEX idx_aluno_nome ON aluno(nome);
 CREATE INDEX idx_aluno_cpf ON aluno(cpf);
 CREATE INDEX idx_turma_semestre ON turma(semestre);
 
--- Functions
-DELIMITER $$
+-- funtions
+DELIMITER//
 
 CREATE FUNCTION fn_calcular_media(p_n1 DECIMAL(4,2), p_n2 DECIMAL(4,2), p_exame DECIMAL(4,2))
 RETURNS DECIMAL(4,2)
@@ -116,7 +116,7 @@ BEGIN
         SET v_media = (v_media + p_exame) / 2;
     END IF;
     RETURN ROUND(v_media, 2);
-END$$
+END//
 
 CREATE FUNCTION fn_frequencia(p_id_matricula INT)
 RETURNS DECIMAL(5,2)
@@ -129,7 +129,7 @@ BEGIN
     JOIN turma t ON t.id_turma = m.id_turma
     WHERE m.id_matricula = p_id_matricula;
     RETURN ROUND(((v_aulas - IFNULL(v_faltas, 0)) / v_aulas) * 100, 2);
-END$$
+END//
 
 CREATE FUNCTION fn_situacao(p_id_matricula INT)
 RETURNS VARCHAR(30)
@@ -171,7 +171,7 @@ BEGIN
     ELSE
         RETURN 'Reprovado por nota';
     END IF;
-END$$
+END//
 
 DELIMITER ;
 
@@ -223,8 +223,8 @@ JOIN disciplina d ON d.id_disciplina = t.id_disciplina
 LEFT JOIN matricula m ON m.id_turma = t.id_turma
 GROUP BY t.id_turma, d.nome, t.semestre;
 
--- Triggers
-DELIMITER $$
+-- triggers--
+DELIMITER//
 
 CREATE TRIGGER trg_valida_vagas
 BEFORE INSERT ON matricula
@@ -239,7 +239,7 @@ BEGIN
     IF v_qtd >= v_vagas THEN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Turma lotada';
     END IF;
-END$$
+END//
 
 CREATE TRIGGER trg_auditoria_nota
 AFTER UPDATE ON matricula
@@ -254,7 +254,7 @@ BEGIN
     IF NOT (OLD.exame <=> NEW.exame) THEN
         INSERT INTO log_nota (id_matricula, nota_antiga, nota_nova) VALUES (NEW.id_matricula, OLD.exame, NEW.exame);
     END IF;
-END$$
+END//
 
 CREATE TRIGGER trg_atualiza_situacao
 BEFORE UPDATE ON matricula
@@ -287,7 +287,7 @@ BEGIN
             SET NEW.situacao = 'Reprovado por nota';
         END IF;
     END IF;
-END$$
+END//
 
 -- Procedures
 CREATE PROCEDURE sp_matricular_aluno(IN p_id_aluno INT, IN p_id_turma INT)
@@ -326,14 +326,14 @@ BEGIN
     END IF;
 
     INSERT INTO matricula (id_aluno, id_turma, data_matricula) VALUES (p_id_aluno, p_id_turma, CURDATE());
-END$$
+END//
 
 CREATE PROCEDURE sp_lancar_notas(IN p_id_matricula INT, IN p_n1 DECIMAL(4,2), IN p_n2 DECIMAL(4,2), IN p_faltas INT)
 BEGIN
     UPDATE matricula
     SET n1 = p_n1, n2 = p_n2, faltas = p_faltas
     WHERE id_matricula = p_id_matricula;
-END$$
+END//
 
 CREATE PROCEDURE sp_lancar_exame(IN p_id_matricula INT, IN p_exame DECIMAL(4,2))
 BEGIN
@@ -343,7 +343,7 @@ BEGIN
         SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Aluno nao esta em exame';
     END IF;
     UPDATE matricula SET exame = p_exame WHERE id_matricula = p_id_matricula;
-END$$
+END//
 
 CREATE PROCEDURE sp_historico_aluno(IN p_id_aluno INT)
 BEGIN
@@ -353,6 +353,6 @@ BEGIN
     JOIN disciplina d ON d.id_disciplina = t.id_disciplina
     WHERE m.id_aluno = p_id_aluno
     ORDER BY t.semestre;
-END$$
+END//
 
 DELIMITER ;
